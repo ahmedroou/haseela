@@ -318,12 +318,14 @@ class _OrderFormState extends State<OrderForm> {
             if (multiple) ...[
               if (widget.order == null) ...[
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: 6,
+                  runSpacing: 3,
                   children: [
                     ChoiceChip(
                       key: const ValueKey('orders_together'),
                       label: const Text('طلب واحد'),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       selected: !separate,
                       onSelected: saving
                           ? null
@@ -332,6 +334,8 @@ class _OrderFormState extends State<OrderForm> {
                     ChoiceChip(
                       key: const ValueKey('orders_separate'),
                       label: const Text('طلبات منفصلة'),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       selected: separate,
                       onSelected: saving
                           ? null
@@ -339,15 +343,8 @@ class _OrderFormState extends State<OrderForm> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
               ],
-              Text(
-                separate
-                    ? 'كل منتج يُحفظ كطلب مستقل داخل هذا الحساب.'
-                    : 'تُحفظ المنتجات في طلب واحد بحالة مشتركة.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -356,6 +353,9 @@ class _OrderFormState extends State<OrderForm> {
                   for (var index = 0; index < drafts.length; index++)
                     InputChip(
                       key: ValueKey('order_item_$index'),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      showCheckmark: false,
                       label: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 210),
                         child: Text(
@@ -376,7 +376,7 @@ class _OrderFormState extends State<OrderForm> {
                     ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
             ],
             Row(
               children: [
@@ -391,6 +391,7 @@ class _OrderFormState extends State<OrderForm> {
                           maxLength: 120,
                           textInputAction: TextInputAction.next,
                           decoration: const InputDecoration(
+                            isDense: true,
                             labelText: 'اسم المنتج',
                             counterText: '',
                           ),
@@ -417,6 +418,7 @@ class _OrderFormState extends State<OrderForm> {
                 child: FilterChip(
                   key: const ValueKey('order_manual_prices'),
                   label: const Text('إضافة أسعار'),
+                  visualDensity: VisualDensity.compact,
                   selected: draft.hasPrices,
                   onSelected: saving
                       ? null
@@ -426,7 +428,7 @@ class _OrderFormState extends State<OrderForm> {
                         }),
                 ),
               ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -471,7 +473,7 @@ class _OrderFormState extends State<OrderForm> {
               ],
             ),
             if (draft.hasPrices) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 5),
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
@@ -533,6 +535,7 @@ class _OrderFormState extends State<OrderForm> {
                       ),
                       selected: status == s,
                       visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       padding: const EdgeInsets.symmetric(horizontal: 2),
                       onSelected: saving
                           ? null
@@ -557,7 +560,7 @@ class _OrderFormState extends State<OrderForm> {
                   .toList(),
             ),
             if (showTotals) ...[
-              const SizedBox(height: 9),
+              const SizedBox(height: 6),
               LayoutBuilder(
                 builder: (context, c) {
                   final columns =
@@ -605,7 +608,7 @@ class _OrderFormState extends State<OrderForm> {
     onTap: saving ? null : () => selectProduct(),
     child: SurfaceCard(
       color: softTint(context, lilac, .07),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       child: Row(
         children: [
           const Icon(Icons.shopping_bag_outlined, color: lilac, size: 20),
@@ -650,6 +653,7 @@ class _OrderFormState extends State<OrderForm> {
     onSelected: saving ? null : (_) => switchMode(value),
     showCheckmark: false,
     visualDensity: VisualDensity.compact,
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     selectedColor: softTint(context, lilac, .16),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
   );
@@ -658,7 +662,7 @@ class _OrderFormState extends State<OrderForm> {
         width: width,
         child: SurfaceCard(
           color: softTint(context, color, .07),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -668,7 +672,7 @@ class _OrderFormState extends State<OrderForm> {
                   context,
                 ).textTheme.bodySmall?.copyWith(fontSize: 11),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               MoneyLine(value, size: 16, color: color, animated: false),
             ],
           ),

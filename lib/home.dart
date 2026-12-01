@@ -216,27 +216,33 @@ class _AccountPickerState extends State<AccountPicker> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + sheetBottomInset(context)),
+    padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + sheetBottomInset(context)),
     child: SizedBox(
       height:
-          (MediaQuery.sizeOf(context).height * .62 -
-                  MediaQuery.viewInsetsOf(context).bottom * .5)
+          (MediaQuery.sizeOf(context).height * .72 -
+                  MediaQuery.viewInsetsOf(context).bottom * .35)
               .clamp(220, 650),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('لأي حساب؟', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
+          Text('لأي حساب؟', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
           TextField(
             key: const ValueKey('account_picker_search'),
             controller: query,
             onChanged: (_) => load(reset: true),
             decoration: const InputDecoration(
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 7),
               hintText: 'البريد أو اسم الحساب',
-              prefixIcon: Icon(Icons.search_rounded),
+              prefixIcon: Icon(Icons.search_rounded, size: 18),
+              prefixIconConstraints: BoxConstraints(
+                minWidth: 36,
+                minHeight: 40,
+              ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Expanded(
             child: error != null
                 ? Center(
@@ -274,7 +280,7 @@ class _AccountPickerState extends State<AccountPicker> {
                       }
                       final account = accounts[i];
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: 4),
                         child: Pressable(
                           onTap: () {
                             if (account.isClosed) {
@@ -287,7 +293,10 @@ class _AccountPickerState extends State<AccountPicker> {
                             Navigator.pop(context, account);
                           },
                           child: SurfaceCard(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 6,
+                            ),
                             child: Row(
                               children: [
                                 Icon(
@@ -299,9 +308,9 @@ class _AccountPickerState extends State<AccountPicker> {
                                   color: account.isClosed
                                       ? Theme.of(context).colorScheme.outline
                                       : lilac,
-                                  size: 22,
+                                  size: 18,
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:

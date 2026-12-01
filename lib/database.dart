@@ -22,13 +22,14 @@ class AppDatabase {
     final db = await f.openDatabase(
       location,
       options: OpenDatabaseOptions(
-        version: 12,
+        version: 13,
         onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
           await db.execute('''CREATE TABLE products (
           id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
           sale INTEGER NOT NULL CHECK(sale >= 0),
           last_purchase INTEGER CHECK(last_purchase IS NULL OR last_purchase >= 0),
+          sort_order INTEGER NOT NULL DEFAULT 0 CHECK(sort_order >= 0),
           created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)''');
           await db.execute('''CREATE TABLE accounts (
           id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
@@ -56,9 +57,7 @@ class AppDatabase {
           await db.execute(
             'CREATE INDEX account_date ON accounts(created_at DESC, id DESC)',
           );
-          await db.execute(
-            'CREATE INDEX product_date ON products(created_at DESC, id DESC)',
-          );
+          await _createProductOrderIndex(db);
           await db.execute(
             'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
           );
@@ -146,6 +145,15 @@ class AppDatabase {
             }
           }
           if (oldVersion < 12) await _createPeriodArchives(db);
+          if (oldVersion < 13) {
+            final columns = await db.rawQuery('PRAGMA table_info(products)');
+            if (!columns.any((row) => row['name'] == 'sort_order')) {
+              await db.execute(
+                'ALTER TABLE products ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0 CHECK(sort_order >= 0)',
+              );
+            }
+            await _createProductOrderIndex(db);
+          }
         },
         onDowngrade: (db, oldVersion, newVersion) async =>
             throw StateError('قاعدة البيانات من إصدار أحدث؛ حدّثي التطبيق'),
@@ -167,6 +175,15 @@ class AppDatabase {
       PRIMARY KEY(order_id, position))''');
     await db.execute(
       'CREATE INDEX IF NOT EXISTS order_item_product ON order_items(product_id)',
+    );
+  }
+
+  static const _productOrder = 'sort_order DESC, created_at DESC, id DESC';
+
+  static Future<void> _createProductOrderIndex(DatabaseExecutor db) async {
+    await db.execute('DROP INDEX IF EXISTS product_date');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS product_display_order ON products($_productOrder)',
     );
   }
 
@@ -530,19 +547,96 @@ class AppDatabase {
   Future<List<Product>> products({
     String search = '',
     int offset = 0,
-    int limit = 40,
+    int? limit = 40,
+    bool? automaticOrder,
   }) async {
-    final rows = await db.query(
-      'products',
-      where: search.trim().isEmpty ? null : "name LIKE ? ESCAPE '\\'",
-      whereArgs: search.trim().isEmpty
-          ? null
-          : ['%${_escapeLike(search.trim())}%'],
-      orderBy: 'created_at DESC, id DESC',
-      limit: limit,
-      offset: offset,
-    );
+    final term = search.trim();
+    final where = term.isEmpty ? null : "name LIKE ? ESCAPE '\\'";
+    final args = [if (term.isNotEmpty) '%${_escapeLike(term)}%'];
+    final automatic = automaticOrder ?? await usesAutomaticProductOrder();
+    final rows = automatic
+        ? await db.rawQuery(
+            '''
+          WITH recent_accounts AS (
+            SELECT id FROM accounts ORDER BY created_at DESC, id DESC LIMIT 10
+          ), recent_orders AS (
+            SELECT o.id, o.product_id, o.quantity, o.sale_total
+            FROM recent_accounts a JOIN orders o ON o.account_id = a.id
+            WHERE o.status != 'cancelled'
+          ), lines AS (
+            SELECT product_id, quantity FROM recent_orders WHERE sale_total IS NULL
+            UNION ALL
+            SELECT i.product_id, i.quantity
+            FROM recent_orders o JOIN order_items i ON i.order_id = o.id
+          ), demand AS (
+            SELECT product_id, SUM(quantity) AS quantity
+            FROM lines WHERE product_id IS NOT NULL GROUP BY product_id
+          )
+          SELECT p.* FROM products p LEFT JOIN demand d ON p.id = d.product_id
+          ${where == null ? '' : 'WHERE $where'}
+          ORDER BY COALESCE(d.quantity, 0) DESC, p.created_at DESC, p.id DESC
+          LIMIT ? OFFSET ?''',
+            [...args, limit ?? -1, offset],
+          )
+        : await db.query(
+            'products',
+            where: where,
+            whereArgs: args,
+            orderBy: _productOrder,
+            limit: limit,
+            offset: offset,
+          );
     return rows.map(Product.fromMap).toList();
+  }
+
+  static const _automaticOrderSetting = 'automatic_product_order';
+
+  Future<bool> usesAutomaticProductOrder() => _usesAutomaticProductOrder(db);
+
+  static Future<bool> _usesAutomaticProductOrder(DatabaseExecutor db) async {
+    final rows = await db.rawQuery(
+      '''
+      SELECT COALESCE(
+        (SELECT value = '1' FROM settings WHERE key = ?),
+        NOT EXISTS(SELECT 1 FROM products WHERE sort_order > 0)
+      ) AS enabled''',
+      [_automaticOrderSetting],
+    );
+    return rows.single['enabled'] == 1;
+  }
+
+  Future<void> useAutomaticProductOrder() async {
+    await db.insert('settings', {
+      'key': _automaticOrderSetting,
+      'value': '1',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> saveProductOrder(List<int> ids) async {
+    final order = List<int>.of(ids, growable: false);
+    final orderedIds = order.toSet();
+    await db.transaction((tx) async {
+      final products = await tx.query('products', columns: ['id']);
+      if (order.length != products.length ||
+          orderedIds.length != order.length ||
+          products.any((product) => !orderedIds.contains(product['id']))) {
+        throw StateError('تغيّرت قائمة المنتجات. افتحي الترتيب من جديد.');
+      }
+      final batch = tx.batch();
+      for (final (index, id) in order.indexed) {
+        batch.update(
+          'products',
+          {'sort_order': order.length - index},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      }
+      batch.insert('settings', {
+        'key': _automaticOrderSetting,
+        'value': '0',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await batch.commit(noResult: true);
+    });
   }
 
   String _escapeLike(String text) => text
@@ -913,6 +1007,7 @@ class AppDatabase {
       accounts: (await tx.query('accounts')).map(Account.fromMap).toList(),
       orders: await _ordersWithItems(tx, await tx.query('orders')),
       theme: settings.isEmpty ? 'system' : settings.single['value'] as String,
+      automaticProductOrder: await _usesAutomaticProductOrder(tx),
       receipts: (await tx.query(
         'profit_receipts',
       )).map(ProfitReceipt.fromMap).toList(),
@@ -1192,6 +1287,19 @@ class AppDatabase {
         'key': 'theme',
         'value': verified.theme,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
+      final automatic = verified.automaticProductOrder;
+      if (automatic == null) {
+        batch.delete(
+          'settings',
+          where: 'key = ?',
+          whereArgs: [_automaticOrderSetting],
+        );
+      } else {
+        batch.insert('settings', {
+          'key': _automaticOrderSetting,
+          'value': automatic ? '1' : '0',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
       await batch.commit(noResult: true);
       await _reserveArchivedIds(tx, verified.archives);
     });

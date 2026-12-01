@@ -444,7 +444,7 @@ void main() {
       final path = db.db.path;
       await db.close();
       db = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
-      expect(await db.db.getVersion(), 12);
+      expect(await db.db.getVersion(), 13);
       expect((await db.report()).spent, 10000);
       expect((await db.report()).expectedSales, 15000);
       expect((await db.orders(account)).single.items, isEmpty);
@@ -581,7 +581,7 @@ void main() {
       final path = db.db.path;
       await db.close();
       db = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
-      expect(await db.db.getVersion(), 12);
+      expect(await db.db.getVersion(), 13);
       expect((await db.report()).expectedProfit, 15000);
       expect((await db.report()).profitShare, isNull);
       final legacy = jsonDecode((await db.snapshot()).encode()) as Map;
@@ -652,7 +652,7 @@ void main() {
       final path = db.db.path;
       await db.close();
       db = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
-      expect(await db.db.getVersion(), 12);
+      expect(await db.db.getVersion(), 13);
       final kept = (await db.report()).profitShare!;
       expect(kept.name, 'نور');
       expect(kept.rate, 3500);
@@ -802,7 +802,7 @@ void main() {
       );
       await old.close();
       db = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
-      expect(await db.db.getVersion(), 12);
+      expect(await db.db.getVersion(), 13);
       expect((await db.product(1))!.lastPurchase, 8000);
       expect((await db.orders(1)).length, 2);
       expect((await db.report()).spent, 15500);

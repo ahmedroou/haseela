@@ -1,0 +1,154 @@
+{
+  "date_riyadh": "2026-12-02",
+  "app": "حصيلة",
+  "package": "com.riham.haseela",
+  "version": "1.0.10+11",
+  "flutter": "3.41.9",
+  "dart": "3.11.5",
+  "java": "Microsoft OpenJDK 21.0.12.1",
+  "gradle": "8.14",
+  "min_android_api": 24,
+  "target_android_api": 36,
+  "database_version": 13,
+  "backup_version": 8,
+  "tests_passed": 89,
+  "test_exit_code": 0,
+  "analyze_exit_code": 0,
+  "universal_build_exit_code": 0,
+  "split_build_exit_code": 0,
+  "test_environment": "Windows Flutter widget and SQLite FFI tests; signed APK manifest, ABI, versionCode and certificate verified against v1.0.9",
+  "updates_repository": "ahmedroou/haseela",
+  "signing_certificate_sha256": "f65d3c72d89a120be7973b9370db3bf4b30cd0f96bacadbc2c61ddea8100783e",
+  "releases": [
+    {
+      "file": "haseela-1.0.10-arm64-v8a.apk",
+      "path": "artifacts/releases/haseela-1.0.10-arm64-v8a.apk",
+      "bytes": 22135940,
+      "size_mib": 21.11,
+      "sha256": "3cc257cef738413806357fb58184c1da999058ec4fa10890f38d669a8c9e0220",
+      "version_code": 2011,
+      "signature_verified": true,
+      "download_url": "https://github.com/ahmedroou/haseela/releases/download/v1.0.10/haseela-1.0.10-arm64-v8a.apk"
+    },
+    {
+      "file": "haseela-1.0.10-armeabi-v7a.apk",
+      "path": "artifacts/releases/haseela-1.0.10-armeabi-v7a.apk",
+      "bytes": 20372572,
+      "size_mib": 19.43,
+      "sha256": "1ade87805bf7da41e90eb2497123c439a09adf4b8267fd5b6a57b7368ae7c279",
+      "version_code": 1011,
+      "signature_verified": true,
+      "download_url": "https://github.com/ahmedroou/haseela/releases/download/v1.0.10/haseela-1.0.10-armeabi-v7a.apk"
+    },
+    {
+      "file": "haseela-1.0.10-x86_64.apk",
+      "path": "artifacts/releases/haseela-1.0.10-x86_64.apk",
+      "bytes": 23645358,
+      "size_mib": 22.55,
+      "sha256": "d4b79a0a2a3e35e6ec2ba934d3625145dd1d6513182aad4a04c9008e667b9007",
+      "version_code": 4011,
+      "signature_verified": true,
+      "download_url": "https://github.com/ahmedroou/haseela/releases/download/v1.0.10/haseela-1.0.10-x86_64.apk"
+    },
+    {
+      "file": "haseela-1.0.10-universal.apk",
+      "path": "artifacts/releases/haseela-1.0.10-universal.apk",
+      "bytes": 61869518,
+      "size_mib": 59.0,
+      "sha256": "ba4874032686e2b2091d30de98ebd35ea32127579776035088974a36ed7a6bb7",
+      "version_code": 11,
+      "signature_verified": true,
+      "download_url": "https://github.com/ahmedroou/haseela/releases/download/v1.0.10/haseela-1.0.10-universal.apk"
+    }
+  ],
+  "source_hashes": [
+    {
+      "file": "lib/account_card.dart",
+      "sha256": "06d91f9c0178f55601afae830972fa5e1b735996cb8e3f46fa731a7bb3907778"
+    },
+    {
+      "file": "lib/database.dart",
+      "sha256": "c174d332b261ed39c0075e74050a5b4729b10ddfdcebdb8c1c8458419e7b7d2b"
+    },
+    {
+      "file": "lib/design.dart",
+      "sha256": "76f0b749bc9990506b3226c98454ea6daf8bbf44611e71c37f1d251783cfc17e"
+    },
+    {
+      "file": "lib/domain.dart",
+      "sha256": "d9f36e099501074bf77242631917f1a5b721dc013451df8deb5aeb091e8185f5"
+    },
+    {
+      "file": "lib/finance.dart",
+      "sha256": "391ef510ab2e038f3222ad908d6d38864748d67bb019a034359024abd4199f4e"
+    },
+    {
+      "file": "lib/forms.dart",
+      "sha256": "a4c0e9ef738cb4c73d7cae394d219cec4d7084e0af9dbf571b00d50bb450855b"
+    },
+    {
+      "file": "lib/home.dart",
+      "sha256": "2829a97caf3def2d65cb99ab18343d62330a5478b83c314f7280c66d2eec7ab1"
+    },
+    {
+      "file": "lib/main.dart",
+      "sha256": "e8f9f0c1a234cba4ae995ad6faf0de68d620b979a8a3c693135cd69269ad00ba"
+    },
+    {
+      "file": "lib/order_form.dart",
+      "sha256": "9c63bf7f1d0f70e2bb30fd2e9af6e8c4898465e48041d240b3e03e0fb9bef4b6"
+    },
+    {
+      "file": "lib/period_archive.dart",
+      "sha256": "c2d02a44262f796c3a835be5e25c2950f8b9e3dfafe6cf72949b2ae84d2b7448"
+    },
+    {
+      "file": "lib/period_report_pdf.dart",
+      "sha256": "190f385a5d7083b5748a691a101eb9ca44485478329658554c4ddcaa39837006"
+    },
+    {
+      "file": "lib/period_report.dart",
+      "sha256": "033c837362391fdf6f809c2811dc17ec4d92be80281884a9208f9cc5276fb082"
+    },
+    {
+      "file": "lib/product_reorder.dart",
+      "sha256": "f961c94e6b1b03ca80ede16caaba2b737134d01eee73affeea7254749f94b6bb"
+    },
+    {
+      "file": "lib/screens.dart",
+      "sha256": "cf63cffcb2da772277fbd63b3474fbb36330aeb1dbe2845653a626071941acfb"
+    },
+    {
+      "file": "lib/store.dart",
+      "sha256": "6ebcc37d4b7d6d46d6238c37477b35eeb18b71082c629b65f0ee6b8fc36176af"
+    },
+    {
+      "file": "lib/updates.dart",
+      "sha256": "c8de3642102ebed9eaaa0c4f26a2199048de7628cff5b5b040809fa137db2a3c"
+    },
+    {
+      "file": "pubspec.yaml",
+      "sha256": "e73273935860a4586f505d3a1db284271a9ff9dc5c80d60edc376ad7e4fde503"
+    },
+    {
+      "file": "pubspec.lock",
+      "sha256": "807cd3ee8572e17df39e19c876b7a67b54aca56f443484ff13ec53595b38da0a"
+    },
+    {
+      "file": "android/app/build.gradle.kts",
+      "sha256": "861fdcaa5a07483da169fcedec0dbf4eb8de629a52afb8b16c828f2fad9a3805"
+    },
+    {
+      "file": "android/app/src/main/AndroidManifest.xml",
+      "sha256": "ee182a101edea273eeea7d55d856ca01f5086319727bee88bfe08430fd5789e5"
+    },
+    {
+      "file": "android/app/src/main/kotlin/com/riham/haseela/MainActivity.kt",
+      "sha256": "594b79db4ce0a7ae47b05ccdc31fdd441f8c7f0d47db4d15f558f2a20e9b2d98"
+    },
+    {
+      "file": "android/app/src/main/res/xml/update_paths.xml",
+      "sha256": "15c6631282e2ff4d9bb60c72962cf8ff27742099ff756a8f2b84a9ce8797c420"
+    }
+  ]
+}

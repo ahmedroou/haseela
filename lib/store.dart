@@ -8,6 +8,7 @@ class AppStore extends ChangeNotifier {
   Report report = const Report();
   List<Account> recent = [];
   String theme = 'system';
+  bool automaticProductOrder = true;
   int revision = 0;
   bool busy = false;
   ThemeMode get themeMode => ThemeMode.values.byName(theme);
@@ -15,6 +16,7 @@ class AppStore extends ChangeNotifier {
     report = await database.report();
     recent = await database.accounts(filter: AccountFilter.open, limit: 5);
     theme = await database.theme();
+    automaticProductOrder = await database.usesAutomaticProductOrder();
     revision++;
     notifyListeners();
   }

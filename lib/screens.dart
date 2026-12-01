@@ -8,6 +8,7 @@ import 'store.dart';
 import 'account_card.dart';
 import 'finance.dart';
 import 'period_report.dart';
+import 'product_reorder.dart';
 export 'account_card.dart';
 
 String shortDate(int ms) => DateFormat(
@@ -873,6 +874,18 @@ class ProductsPage extends StatefulWidget {
 class _ProductsPageState extends State<ProductsPage> {
   String search = '';
   final controller = TextEditingController();
+
+  Future<void> reorder() async {
+    FocusScope.of(context).unfocus();
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductReorderPage(store: widget.store),
+      ),
+    );
+    if (mounted && saved == true) notice(context, 'تم حفظ ترتيب المنتجات');
+  }
+
   @override
   void dispose() {
     controller.dispose();
@@ -888,6 +901,7 @@ class _ProductsPageState extends State<ProductsPage> {
       search: search,
       offset: offset,
       limit: limit,
+      automaticOrder: widget.store.automaticProductOrder,
     ),
     header: Column(
       children: [
@@ -897,27 +911,48 @@ class _ProductsPageState extends State<ProductsPage> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 22),
-          child: TextField(
-            controller: controller,
-            minLines: 1,
-            maxLines: null,
-            textInputAction: TextInputAction.search,
-            onChanged: (v) => setState(() => search = v),
-            decoration: InputDecoration(
-              hintText: 'ابحثي عن منتج…',
-              hintMaxLines: 2,
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: search.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'مسح البحث',
-                      onPressed: () {
-                        controller.clear();
-                        setState(() => search = '');
-                      },
-                      icon: const Icon(Icons.close_rounded, size: 19),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: null,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (v) => setState(() => search = v),
+                  decoration: InputDecoration(
+                    hintText: 'ابحثي عن منتج…',
+                    hintMaxLines: 2,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: search.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'مسح البحث',
+                            onPressed: () {
+                              controller.clear();
+                              setState(() => search = '');
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 19),
+                          ),
+                  ),
+                ),
+              ),
+              if (widget.store.report.products > 1) ...[
+                const SizedBox(width: 6),
+                Tooltip(
+                  message: 'ترتيب المنتجات',
+                  child: TextButton.icon(
+                    key: const ValueKey('reorder_products'),
+                    onPressed: widget.store.busy ? null : reorder,
+                    icon: const Icon(Icons.swap_vert_rounded, size: 18),
+                    label: const Text('ترتيب'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                     ),
-            ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ],

@@ -1014,6 +1014,7 @@ class _ProductPickerState extends State<ProductPicker> {
         search: search.text,
         offset: products.length,
         limit: 40,
+        automaticOrder: widget.store.automaticProductOrder,
       );
       if (mounted && token == generation) {
         setState(() {
@@ -1068,27 +1069,33 @@ class _ProductPickerState extends State<ProductPicker> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(24, 0, 24, sheetBottomInset(context) + 14),
+    padding: EdgeInsets.fromLTRB(14, 0, 14, sheetBottomInset(context) + 12),
     child: SizedBox(
-      height: MediaQuery.sizeOf(context).height * .6,
+      height: math.min(640, MediaQuery.sizeOf(context).height * .79),
       child: Column(
         children: [
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: Text(
               widget.multiple ? 'اختاري المنتجات' : 'اختاري المنتج',
-              style: Theme.of(context).textTheme.titleLarge,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           TextField(
             key: const ValueKey('product_picker_search'),
             textInputAction: TextInputAction.search,
             controller: search,
             onChanged: (_) => load(reset: true),
             decoration: const InputDecoration(
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 9, vertical: 7),
               hintText: 'ابحثي عن منتج…',
-              prefixIcon: Icon(Icons.search_rounded),
+              prefixIcon: Icon(Icons.search_rounded, size: 18),
+              prefixIconConstraints: BoxConstraints(
+                minWidth: 36,
+                minHeight: 40,
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -1102,8 +1109,9 @@ class _ProductPickerState extends State<ProductPicker> {
                   )
                 : products.isEmpty && !loading
                 ? const Center(child: Text('لا توجد منتجات مطابقة'))
-                : ListView.builder(
+                : ListView.separated(
                     itemCount: products.length + ((more || loading) ? 1 : 0),
+                    separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, index) {
                       if (index == products.length) {
                         return loading
@@ -1125,54 +1133,56 @@ class _ProductPickerState extends State<ProductPicker> {
                         child: Pressable(
                           key: ValueKey('picker_product_${p.id}'),
                           onTap: () => select(p),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 10,
+                          radius: 10,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: checked
+                                  ? softTint(context, lilac, .14)
+                                  : null,
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: softTint(context, rose),
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: const Icon(
-                                    Icons.shopping_bag_outlined,
-                                    color: rose,
-                                    size: 22,
-                                  ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 5,
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      checked
+                                          ? Icons.check_circle_rounded
+                                          : Icons.add_circle_outline_rounded,
+                                      color: lilac,
+                                      size: 19,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      flex: 5,
+                                      child: Text(
                                         p.name,
                                         style: Theme.of(
                                           context,
-                                        ).textTheme.titleMedium,
+                                        ).textTheme.titleSmall,
                                       ),
-                                      const SizedBox(height: 5),
-                                      MoneyLine(
-                                        p.sale,
-                                        size: 16,
-                                        animated: false,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      flex: 2,
+                                      child: Align(
+                                        alignment:
+                                            AlignmentDirectional.centerEnd,
+                                        child: MoneyLine(
+                                          p.sale,
+                                          size: 13,
+                                          animated: false,
+                                        ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  checked
-                                      ? Icons.check_circle_rounded
-                                      : Icons.add_circle_outline_rounded,
-                                  color: lilac,
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1180,7 +1190,7 @@ class _ProductPickerState extends State<ProductPicker> {
                     },
                   ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           _actions(),
         ],
       ),

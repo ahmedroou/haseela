@@ -45,6 +45,38 @@ void main() {
     },
   );
   test(
+    'product order upgrades existing catalogs and survives backups',
+    () async {
+      final first = await db.saveProduct('صنف أول', 1000);
+      final second = await db.saveProduct('صنف ثانٍ', 2000);
+      final third = await db.saveProduct('صنف ثالث', 3000);
+      final path = db.db.path;
+      await db.db.execute('DROP INDEX product_display_order');
+      await db.db.execute('ALTER TABLE products DROP COLUMN sort_order');
+      await db.db.setVersion(12);
+      await db.close();
+      db = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
+      expect((await db.products()).map((p) => p.id), [third, second, first]);
+
+      final ordered = [first, third, second];
+      await db.saveProductOrder(ordered);
+      expect((await db.products(limit: 2)).map((p) => p.id), [first, third]);
+      expect((await db.products(search: 'صنف', offset: 1)).map((p) => p.id), [
+        third,
+        second,
+      ]);
+      final old = (await db.product(first))!;
+      await db.saveProduct('صنف محدث', 1100, old: old);
+      final added = await db.saveProduct('صنف جديد', 4000);
+      await expectLater(db.saveProductOrder(ordered), throwsStateError);
+      final backup = BackupData.decode((await db.snapshot()).encode());
+      await db.restore(backup);
+      await db.close();
+      db = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
+      expect((await db.products()).map((p) => p.id), [...ordered, added]);
+    },
+  );
+  test(
     'v2 upgrade adds missing starter without duplicating or changing existing data',
     () async {
       final id = await db.saveProduct('بيبي جوي كرتون رقم ٤', 21000);
@@ -94,6 +126,89 @@ void main() {
     purchase: buy,
     sale: sell,
     status: status,
+  );
+
+  test(
+    'automatic product order counts quantities in the latest ten accounts',
+    () async {
+      final most = await db.saveProduct('صنف متكرر', 1000);
+      final second = await db.saveProduct('صنف ثانٍ', 1000);
+      final third = await db.saveProduct('صنف ثالث', 1000);
+      final old = await db.saveProduct('صنف قديم', 1000);
+      final unused = await db.saveProduct('صنف جديد', 1000);
+      final olderAccount = await db.saveAccount('حساب أقدم');
+      final recent = await db.saveAccounts([
+        for (var i = 1; i <= 10; i++) (name: 'حساب $i', isClosed: false),
+      ]);
+      await addOrder(olderAccount, old, q: 80);
+      await addOrder(recent.first, second, q: 5, status: OrderStatus.arrived);
+      await db.toggleAccountClosed(recent.first, true);
+      await db.saveOrders(
+        accountId: recent.last,
+        items: [
+          OrderItem(
+            productId: most,
+            productName: 'صنف متكرر',
+            quantity: 4,
+            purchase: 0,
+            sale: 1000,
+          ),
+          OrderItem(
+            productId: third,
+            productName: 'صنف ثالث',
+            quantity: 2,
+            purchase: 0,
+            sale: 1000,
+          ),
+        ],
+        status: OrderStatus.pending,
+      );
+      await addOrder(recent.last, most, q: 2);
+      await addOrder(recent.last, second, q: 80, status: OrderStatus.cancelled);
+      await db.saveOrder(
+        accountId: recent.last,
+        productId: null,
+        productName: 'صنف قديم',
+        quantity: 90,
+        purchase: 0,
+        sale: 0,
+        status: OrderStatus.pending,
+      );
+
+      expect(await db.usesAutomaticProductOrder(), isTrue);
+      expect((await db.products()).map((p) => p.id), [
+        most,
+        second,
+        third,
+        unused,
+        old,
+      ]);
+      expect(
+        (await db.products(
+          search: 'صنف',
+          offset: 1,
+          limit: 2,
+        )).map((p) => p.id),
+        [second, third],
+      );
+
+      await db.saveAccount('حساب جديد');
+      final automatic = [most, third, unused, old, second];
+      expect((await db.products()).map((p) => p.id), automatic);
+
+      final manual = automatic.reversed.toList();
+      await db.saveProductOrder(manual);
+      expect((await db.products()).map((p) => p.id), manual);
+      await db.useAutomaticProductOrder();
+      final backup = BackupData.decode((await db.snapshot()).encode());
+      await db.saveProductOrder(automatic);
+      await db.restore(backup);
+      expect((await db.products()).map((p) => p.id), automatic);
+      expect(
+        (await db.products(automaticOrder: false)).map((p) => p.id),
+        manual,
+      );
+    },
   );
 
   test(
@@ -283,7 +398,7 @@ void main() {
     final path = db.db.path;
     await db.close();
     db = await AppDatabase.open(path: path, factory: databaseFactoryFfi);
-    expect(await db.db.getVersion(), 12);
+    expect(await db.db.getVersion(), 13);
     expect((await db.report()).spent, 80000);
     expect(await db.theme(), 'dark');
     expect(

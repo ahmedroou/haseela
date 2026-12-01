@@ -64,10 +64,11 @@ class Product {
     required this.createdAt,
     required this.updatedAt,
     this.lastPurchase,
+    this.sortOrder = 0,
   });
   final int id;
   final String name;
-  final int sale, createdAt, updatedAt;
+  final int sale, createdAt, updatedAt, sortOrder;
   final int? lastPurchase;
   factory Product.fromMap(Map<String, Object?> m) => Product(
     id: m['id'] as int,
@@ -76,6 +77,7 @@ class Product {
     createdAt: m['created_at'] as int,
     updatedAt: m['updated_at'] as int,
     lastPurchase: m['last_purchase'] as int?,
+    sortOrder: m['sort_order'] as int? ?? 0,
   );
   Map<String, Object?> toMap() => {
     'id': id,
@@ -84,6 +86,7 @@ class Product {
     'created_at': createdAt,
     'updated_at': updatedAt,
     'last_purchase': lastPurchase,
+    if (sortOrder != 0) 'sort_order': sortOrder,
   };
 }
 
@@ -640,6 +643,7 @@ class BackupData {
     required this.accounts,
     required this.orders,
     required this.theme,
+    this.automaticProductOrder,
     this.receipts = const [],
     this.sideCosts = const [],
     this.profitShare,
@@ -649,6 +653,7 @@ class BackupData {
   final List<Account> accounts;
   final List<PurchaseOrder> orders;
   final String theme;
+  final bool? automaticProductOrder;
   final List<ProfitReceipt> receipts;
   final List<SideCost> sideCosts;
   final ProfitShare? profitShare;
@@ -664,6 +669,8 @@ class BackupData {
     'exported_at': DateTime.now().toUtc().toIso8601String(),
     'money_unit': 'halala',
     'theme': theme,
+    if (automaticProductOrder != null)
+      'automatic_product_order': automaticProductOrder,
     'products': products.map((p) => p.toMap()).toList(),
     'accounts': accounts.map((a) => a.toMap()).toList(),
     'orders': orders.map((o) => o.toBackupMap()).toList(),
@@ -737,6 +744,10 @@ class BackupData {
     }
 
     final pr = rows('products'), ar = rows('accounts'), or = rows('orders');
+    final automaticProductOrder = root['automatic_product_order'];
+    if (automaticProductOrder != null && automaticProductOrder is! bool) {
+      throw const FormatException('طريقة ترتيب المنتجات غير صالحة');
+    }
     final version = (root['version'] as num).toInt();
     final rr = version == 1 ? <Map<String, Object?>>[] : rows('receipts');
     final sr = version < 4 ? <Map<String, Object?>>[] : rows('side_costs');
@@ -790,6 +801,10 @@ class BackupData {
       name(r['name']);
       price(r['sale']);
       if (r['last_purchase'] != null) price(r['last_purchase']);
+      final rank = r['sort_order'];
+      if (rank != null && (rank is! int || rank < 0 || rank > 2147483647)) {
+        throw const FormatException('ترتيب المنتج غير صالح');
+      }
     }
     for (final r in ar) {
       validBase(r);
@@ -917,6 +932,7 @@ class BackupData {
       accounts: accounts,
       orders: or.map(PurchaseOrder.fromMap).toList(),
       theme: root['theme'] as String,
+      automaticProductOrder: automaticProductOrder as bool?,
       receipts: rr.map(ProfitReceipt.fromMap).toList(),
       sideCosts: sr.map(SideCost.fromMap).toList(),
       profitShare: profitShare,

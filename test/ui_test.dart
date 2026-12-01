@@ -516,6 +516,95 @@ void main() {
   });
 
   testWidgets(
+    'automatic and manual product order apply in the compact order picker',
+    (tester) async {
+      final priorityId = await tester.runAsync(() async {
+        final account = await db.saveAccount('حساب للطلبات');
+        var priority = 0;
+        for (var i = 1; i <= 12; i++) {
+          final id = await db.saveProduct('صنف رقم $i', 15000);
+          if (i == 8) priority = id;
+          if (i == 3) {
+            await db.saveOrder(
+              accountId: account,
+              productId: id,
+              productName: 'صنف رقم 3',
+              quantity: 5,
+              purchase: 0,
+              sale: 15000,
+              status: OrderStatus.pending,
+            );
+          }
+        }
+        await store.load();
+        return priority;
+      });
+      await launch(tester, size: const Size(320, 640), scale: 1.4);
+      await tester.tap(find.text('المنتجات').hitTestable());
+      await flush(tester);
+      await tester.tap(find.byKey(const ValueKey('reorder_products')));
+      await flush(tester);
+      final autoChip = find.byKey(const ValueKey('product_order_auto'));
+      final manualChip = find.byKey(const ValueKey('product_order_manual'));
+      final save = find.byKey(const ValueKey('save_product_order'));
+      expect(tester.widget<ChoiceChip>(autoChip).selected, isTrue);
+      await tester.tap(manualChip);
+      await flush(tester);
+      final top = find.byKey(ValueKey('move_product_to_top_$priorityId'));
+      await tester.ensureVisible(top);
+      await tester.tap(top);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await flush(tester);
+      expect(
+        (await tester.runAsync(() => db.products(limit: 1)))!.single.id,
+        priorityId,
+      );
+
+      await tester.tap(find.text('الرئيسية').hitTestable());
+      await flush(tester);
+      await tester.tap(find.byKey(const ValueKey('home_new_order')));
+      await flush(tester);
+      await tester.tap(find.text('حساب للطلبات').hitTestable());
+      await flush(tester);
+      await tester.tap(find.text('اختاري من قائمة المنتجات').hitTestable());
+      await flush(tester);
+      final visible = find.descendant(
+        of: find.byType(ProductPicker),
+        matching: find.textContaining('صنف رقم').hitTestable(),
+      );
+      expect(visible.evaluate().length, greaterThanOrEqualTo(6));
+      expect(tester.widget<Text>(visible.first).data, 'صنف رقم 8');
+
+      await tester.binding.handlePopRoute();
+      await flush(tester);
+      await tester.binding.handlePopRoute();
+      await flush(tester);
+      await tester.tap(find.text('المنتجات').hitTestable());
+      await flush(tester);
+      await tester.tap(find.byKey(const ValueKey('reorder_products')));
+      await flush(tester);
+      expect(tester.widget<ChoiceChip>(manualChip).selected, isTrue);
+      await tester.tap(autoChip);
+      await flush(tester);
+      await tester.tap(save);
+      await flush(tester);
+      await tester.tap(find.text('الرئيسية').hitTestable());
+      await flush(tester);
+      await tester.tap(find.byKey(const ValueKey('home_new_order')));
+      await flush(tester);
+      await tester.tap(find.text('حساب للطلبات').hitTestable());
+      await flush(tester);
+      await tester.tap(find.text('اختاري من قائمة المنتجات').hitTestable());
+      await flush(tester);
+      expect(tester.widget<Text>(visible.first).data, 'صنف رقم 3');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await flush(tester);
+    },
+  );
+
+  testWidgets(
     'starter products populate sale; add another product directly from order',
     (tester) async {
       await tester.runAsync(() async {
